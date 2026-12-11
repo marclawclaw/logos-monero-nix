@@ -65,24 +65,24 @@ stdenv'.mkDerivation {
 
   dontStrip = true;
 
-  # The 354 exports are wallet-core's contract. cctools nm, not GNU nm, which reads the
-  # symbol table rather than dyld's exports.
+  # The 354 exports, and our LOGOS_* ones, are wallet-core's contract. cctools nm, not GNU nm,
+  # which reads the symbol table rather than dyld's exports.
   doInstallCheck = pkgs.stdenv.hostPlatform.isDarwin && !pkgs.stdenv.hostPlatform.isWindows;
   installCheckPhase = ''
     runHook preInstallCheck
     lib=$out/lib/libmonero_wallet2_api_c.dylib
     nm -gU "$lib" 2>/dev/null \
       | awk '{print $3}' | sed 's/^_//' | sort -u > got.txt
-    sort -u < ${moneroSrc}/.logos/wallet2_shim/monero_libwallet2_api_c.exp \
-      | sed 's/^_//' > want.txt
+    cat ${moneroSrc}/.logos/wallet2_shim/monero_libwallet2_api_c.exp ${shimSrc}/logos_wallet2_ext.exp \
+      | sed 's/^_//' | sort -u > want.txt
     if ! diff -u want.txt got.txt > sym.diff; then
-      echo "ERROR: exported symbols do not match monero_c's export list." >&2
+      echo "ERROR: exported symbols do not match monero_c's export list and ours." >&2
       echo "  Every symbol here is API that logos-monero-wallet-core-module calls," >&2
       echo "  so a difference in either direction is a break, not a detail." >&2
       head -40 sym.diff >&2
       exit 1
     fi
-    echo "exports match monero_c's list exactly ($(wc -l < want.txt | tr -d ' ') symbols)"
+    echo "exports match monero_c's list and ours exactly ($(wc -l < want.txt | tr -d ' ') symbols)"
     runHook postInstallCheck
   '';
 
@@ -93,7 +93,7 @@ stdenv'.mkDerivation {
   '';
 
   meta = {
-    description = "monero_c wallet2 C ABI, built from source (354-symbol contract)";
+    description = "monero_c wallet2 C ABI, built from source (354-symbol contract, plus LOGOS_* calls)";
     license = [ pkgs.lib.licenses.bsd3 pkgs.lib.licenses.lgpl3Only ];
   };
 }

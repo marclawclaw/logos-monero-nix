@@ -1,0 +1,98 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: logos <b@l.invalid>
+Date: Fri, 11 Dec 2026 00:00:00 +0000
+Subject: [PATCH] wallet api: export signed key images unencrypted
+
+wallet2::export_key_images(all) gives each received output's key image
+with its signature, in transfer order, from an offset. The wallet API
+offers it only as an encrypted file or UR, decryptable only by a wallet
+with the same view key. A caller that proves to a third party that it
+owns those outputs (wallet RPC export_key_images does the same) needs the
+plain (key image, signature) pairs.
+---
+ src/wallet/api/wallet.cpp    | 33 +++++++++++++++++++++++++++++++++
+ src/wallet/api/wallet.h      |  1 +
+ src/wallet/api/wallet2_api.h | 11 +++++++++++
+ 3 files changed, 45 insertions(+)
+
+diff --git a/src/wallet/api/wallet.cpp b/src/wallet/api/wallet.cpp
+index a6ef695..f952d11 100644
+--- a/src/wallet/api/wallet.cpp
++++ b/src/wallet/api/wallet.cpp
+@@ -1540,6 +1540,39 @@ bool WalletImpl::exportKeyImages(const string &filename, bool all)
+   return true;
+ }
+ 
++bool WalletImpl::exportSignedKeyImages(std::vector<std::pair<std::string, std::string>> &signed_key_images, uint64_t &offset, bool all)
++{
++    signed_key_images.clear();
++    offset = 0;
++    if (m_wallet->watch_only())
++    {
++        setStatusError(tr("Wallet is view only"));
++        return false;
++    }
++    if (checkBackgroundSync("cannot export key images"))
++        return false;
++
++    try
++    {
++        clearStatus();
++        // The refresh thread appends transfers under this lock, as Coins::refresh reads them.
++        boost::shared_lock<boost::shared_mutex> transfers_lock(m_wallet->m_transfers_mutex);
++        const auto ski = m_wallet->export_key_images(all);
++        offset = ski.first;
++        signed_key_images.reserve(ski.second.size());
++        for (const auto &s : ski.second)
++            signed_key_images.emplace_back(epee::string_tools::pod_to_hex(s.first), epee::string_tools::pod_to_hex(s.second));
++        return true;
++    }
++    catch (const std::exception &e)
++    {
++        LOG_ERROR("Error exporting key images: " << e.what());
++        signed_key_images.clear();
++        setStatusError(e.what());
++        return false;
++    }
++}
++
+ std::string WalletImpl::exportKeyImagesUR(size_t max_fragment_length, bool all)
+ {
+     if (m_wallet->watch_only())
+diff --git a/src/wallet/api/wallet.h b/src/wallet/api/wallet.h
+index c16c7c8..51ffdca 100644
+--- a/src/wallet/api/wallet.h
++++ b/src/wallet/api/wallet.h
+@@ -189,6 +189,7 @@ public:
+     bool hasUnknownKeyImages() const override;
+     bool exportKeyImages(const std::string &filename, bool all = false) override;
+     std::string exportKeyImagesUR(size_t max_fragment_length, bool all = false) override;
++    bool exportSignedKeyImages(std::vector<std::pair<std::string, std::string>> &signed_key_images, uint64_t &offset, bool all = false) override;
+     bool importKeyImages(const std::string &filename) override;
+     bool importKeyImagesUR(const std::string &input) override;
+     bool exportOutputs(const std::string &filename, bool all = false) override;
+diff --git a/src/wallet/api/wallet2_api.h b/src/wallet/api/wallet2_api.h
+index 3df48f1..c933554 100644
+--- a/src/wallet/api/wallet2_api.h
++++ b/src/wallet/api/wallet2_api.h
+@@ -989,6 +989,17 @@ struct Wallet
+     */
+     virtual bool exportKeyImages(const std::string &filename, bool all = false) = 0;
+     virtual std::string exportKeyImagesUR(size_t max_fragment_length, bool all = false) = 0;
++   /*!
++    * \brief exportSignedKeyImages - the key image of each output the wallet received, in transfer
++    *        order, each signed with the output's secret key, as wallet2's export_key_images gives
++    *        them (and wallet RPC export_key_images returns them), unencrypted
++    * \param signed_key_images - filled with (key image, signature) pairs, as hex; a signature is
++    *                            64 bytes, c then r
++    * \param offset - set to the index of the first output exported
++    * \param all - every output, or only those from the first whose key image was requested
++    * \return                  - true on success
++    */
++    virtual bool exportSignedKeyImages(std::vector<std::pair<std::string, std::string>> &signed_key_images, uint64_t &offset, bool all = false) = 0;
+    /*!
+     * \brief importKeyImages - imports key images from file
+     * \param filename
+-- 
+2.56.1
+

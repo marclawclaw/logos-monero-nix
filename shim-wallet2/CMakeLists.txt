@@ -1,5 +1,5 @@
 # monero_c's wallet2 C ABI built from our tree; replaces the prebuilt release bundle.
-# The contract is its 354-symbol export list.
+# The contract is its 354-symbol export list, plus the LOGOS_* calls in logos_wallet2_ext.h.
 cmake_minimum_required(VERSION 3.16)
 project(monero_wallet2_api_c CXX C)
 
@@ -37,12 +37,15 @@ add_library(monero_wallet2_api_c SHARED
   "${SHIM}/src/main/cpp/helpers.cpp"
   "${SHIM}/src/main/cpp/monero_wallet2_api_c.cpp"
   "${SHIM}/src/main/cpp/monero_checksum.c"
+  # Ours: calls monero_c lacks, apart from its shim so that stays verbatim.
+  "${CMAKE_CURRENT_SOURCE_DIR}/logos_wallet2_ext.cpp"
 )
 
 target_compile_definitions(monero_wallet2_api_c PRIVATE FLAVOR_MONERO)
 
 target_include_directories(monero_wallet2_api_c PRIVATE
   "${SHIM}/src/main/cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
   "${MONERO_SRC}/src"
   "${MONERO_SRC}/external"
   "${MONERO_SRC}/external/easylogging++"
@@ -60,7 +63,11 @@ target_link_libraries(monero_wallet2_api_c PRIVATE
 )
 
 if(APPLE)
-  set(EXP "${SHIM}/monero_libwallet2_api_c.exp")
+  # monero_c's export list, then ours.
+  set(EXP "${CMAKE_CURRENT_BINARY_DIR}/monero_libwallet2_api_c.exp")
+  file(READ "${SHIM}/monero_libwallet2_api_c.exp" _exp_monero_c)
+  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/logos_wallet2_ext.exp" _exp_logos)
+  file(WRITE "${EXP}" "${_exp_monero_c}${_exp_logos}")
   # Via CMAKE_SHARED_LINKER_FLAGS, as monero_c does; target_link_options never reached
   # the link line.
   set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -exported_symbols_list ${EXP}")
@@ -96,6 +103,7 @@ install(TARGETS monero_wallet2_api_c
 install(FILES
   "${SHIM}/src/main/cpp/monero_wallet2_api_c.h"
   "${SHIM}/src/main/cpp/monero_checksum.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/logos_wallet2_ext.h"
   DESTINATION include)
 
 # polyseed builds SHARED unless Monero's STATIC is on, and we link it by absolute path.
