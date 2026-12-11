@@ -14,7 +14,9 @@ n=$(exports "$dl" | grep -c '^MONEROD_' || true)
 [ "$n" -eq 7 ] || { echo "::error::libmonerod_c exports $n MONEROD_* symbols, expected 7"; exit 1; }
 n=$(exports "$wl" | grep -c '^MONERO_' || true)
 [ "$n" -eq "$want_wallet" ] || { echo "::error::wallet2 exports $n MONERO_* symbols, expected $want_wallet"; exit 1; }
-echo "exports: 7 MONEROD_*, $want_wallet MONERO_*"
+n=$(exports "$wl" | grep -c '^LOGOS_' || true)
+[ "$n" -eq 1 ] || { echo "::error::wallet2 exports $n LOGOS_* symbols, expected 1"; exit 1; }
+echo "exports: 7 MONEROD_*, $want_wallet MONERO_*, 1 LOGOS_*"
 
 # A symbol check is not a load check: this caught a dangling polyseed dependency.
 python3 - "$dl" "$wl" <<'PY'

@@ -143,7 +143,9 @@ pkgs.stdenvNoCC.mkDerivation {
 
     # Our own patches get an explicit allowlist rather than a free pass. Anything
     # else appearing here is a patch nobody reviewed against this rule.
-    _allowed="src/daemon/daemon.h src/daemon/daemon.cpp"
+    # The daemon files: an embeddable monerod (0001-0003). The wallet API files: a method
+    # wrapping wallet2's own export_key_images (0004); wallet-side, no consensus code.
+    _allowed="src/daemon/daemon.h src/daemon/daemon.cpp src/wallet/api/wallet2_api.h src/wallet/api/wallet.h src/wallet/api/wallet.cpp"
     _ours=$(git diff --name-only "$_after_upstream" HEAD)
     for _f in $_ours; do
       case " $_allowed " in

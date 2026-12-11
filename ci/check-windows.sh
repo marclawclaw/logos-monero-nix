@@ -19,3 +19,4 @@ check() {
 }
 check "$d/bin/libmonerod_c.dll" MONEROD 7
 check "$w/bin/libmonero_wallet2_api_c.dll" MONERO 357
+check "$w/bin/libmonero_wallet2_api_c.dll" LOGOS 1

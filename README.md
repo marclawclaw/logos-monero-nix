@@ -5,6 +5,7 @@ One source-built Monero tree, two C-ABI shared libraries.
 ```
 packages.<target>.monero-src   # monero v0.18.5.4 + monero_c v0.18.5.3-RC1's 21 patches + ours
 packages.<target>.monerod-c    # libmonerod_c — the daemon (monerod) as a library
+packages.<target>.monero-c     # libmonero_wallet2_api_c — monero_c's wallet2 C ABI, + LOGOS_* calls
 ```
 
 Targets: `aarch64-darwin`, `x86_64-darwin`, `aarch64-linux`, `x86_64-linux`,
@@ -31,6 +32,21 @@ with `MONEROD_free`.
 `cryptonote_protocol`, `rpc` or `daemon` — so a node built here validates blocks with
 code identical to vanilla Monero. `nix/monero-src.nix` asserts that at build time
 rather than trusting this paragraph, and holds our own patches to a named allowlist.
+
+## Beyond monero_c: `LOGOS_*` calls
+
+`libmonero_wallet2_api_c` also exports calls `monero_c` lacks, declared in
+`shim-wallet2/logos_wallet2_ext.h` (installed beside `monero_c`'s header) and built from
+`shim-wallet2/logos_wallet2_ext.cpp`, apart from `monero_c`'s shim so that stays verbatim:
+
+* `LOGOS_Wallet_exportSignedKeyImages(wallet, all, separator, &offset)`: each received
+  output's key image with its signature, `"<key image>:<signature>"` in hex, in transfer
+  order, as wallet RPC `export_key_images` returns them. `monero_c` exports key images only
+  encrypted (a file or UR for a wallet with the same view key). It wraps
+  `Monero::Wallet::exportSignedKeyImages`, which `patches/monero/0004` adds to the wallet
+  API over wallet2's own `export_key_images`.
+
+`ci/check-native.sh` and `ci/check-windows.sh` count them apart from the `MONERO_*` ones.
 
 `external/randomx` is pinned to **tevador's upstream 1.2.3**, Monero's own pin, not to
 `monero_c`'s iOS fork — see the comment in `nix/monero-src.nix`.
