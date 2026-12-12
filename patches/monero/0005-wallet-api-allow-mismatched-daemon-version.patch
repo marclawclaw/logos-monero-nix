@@ -1,0 +1,66 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: logos <b@l.invalid>
+Date: Fri, 11 Dec 2026 00:00:00 +0000
+Subject: [PATCH] wallet api: allow a mismatched daemon version
+
+wallet2 refuses a block whose hard fork version is not the one its
+network schedules at that height. A regtest chain jumps to the last fork
+at height 1, so a wallet refreshing from it stops at height 1; wallet2's
+--allow-mismatched-daemon-version (as monero-wallet-rpc takes it) lifts
+the check. The wallet API has no such setter: add it.
+---
+ src/wallet/api/wallet.cpp    | 5 +++++
+ src/wallet/api/wallet.h      | 1 +
+ src/wallet/api/wallet2_api.h | 8 ++++++++
+ 3 files changed, 14 insertions(+)
+
+diff --git a/src/wallet/api/wallet.cpp b/src/wallet/api/wallet.cpp
+index f952d11..9ffcac9 100644
+--- a/src/wallet/api/wallet.cpp
++++ b/src/wallet/api/wallet.cpp
+@@ -1540,6 +1540,11 @@ bool WalletImpl::exportKeyImages(const string &filename, bool all)
+   return true;
+ }
+ 
++void WalletImpl::setAllowMismatchedDaemonVersion(bool allow)
++{
++    m_wallet->allow_mismatched_daemon_version(allow);
++}
++
+ bool WalletImpl::exportSignedKeyImages(std::vector<std::pair<std::string, std::string>> &signed_key_images, uint64_t &offset, bool all)
+ {
+     signed_key_images.clear();
+diff --git a/src/wallet/api/wallet.h b/src/wallet/api/wallet.h
+index 51ffdca..92c817e 100644
+--- a/src/wallet/api/wallet.h
++++ b/src/wallet/api/wallet.h
+@@ -124,6 +124,7 @@ public:
+     ConnectionStatus connected() const override;
+     void setTrustedDaemon(bool arg) override;
+     bool trustedDaemon() const override;
++    void setAllowMismatchedDaemonVersion(bool allow) override;
+     bool setProxy(const std::string &address) override;
+     uint64_t balance(uint32_t accountIndex = 0) const override;
+     uint64_t unlockedBalance(uint32_t accountIndex = 0) const override;
+diff --git a/src/wallet/api/wallet2_api.h b/src/wallet/api/wallet2_api.h
+index c933554..302c22f 100644
+--- a/src/wallet/api/wallet2_api.h
++++ b/src/wallet/api/wallet2_api.h
+@@ -674,6 +674,14 @@ struct Wallet
+     virtual ConnectionStatus connected() const = 0;
+     virtual void setTrustedDaemon(bool arg) = 0;
+     virtual bool trustedDaemon() const = 0;
++   /*!
++    * \brief setAllowMismatchedDaemonVersion - accept blocks whose hard fork version is not the
++    *        one the wallet's network schedules at their height, as wallet2's
++    *        --allow-mismatched-daemon-version does: a regtest chain, whose forks all come at
++    *        height 1, needs it to refresh
++    * \param allow - true to accept them
++    */
++    virtual void setAllowMismatchedDaemonVersion(bool allow) = 0;
+     virtual bool setProxy(const std::string &address) = 0;
+     virtual uint64_t balance(uint32_t accountIndex = 0) const = 0;
+     uint64_t balanceAll() const {
+-- 
+2.56.1
+

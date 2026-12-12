@@ -38,6 +38,14 @@ extern "C"
  */
 extern LOGOS_ADDAPI const char* LOGOS_Wallet_exportSignedKeyImages(void* wallet_ptr, bool all, const char* separator, uint64_t* offset);
 
+/*
+ * Accept blocks whose hard fork version is not the one the wallet's network schedules at their
+ * height, as wallet2's --allow-mismatched-daemon-version (monero-wallet-rpc's flag) does. A
+ * regtest chain jumps to the last fork at height 1: a mainnet-nettype wallet refreshing from it
+ * stops at height 1 without this. Leave it off on a real network.
+ */
+extern LOGOS_ADDAPI void LOGOS_Wallet_setAllowMismatchedDaemonVersion(void* wallet_ptr, bool allow);
+
 #ifdef __cplusplus
 }
 #endif

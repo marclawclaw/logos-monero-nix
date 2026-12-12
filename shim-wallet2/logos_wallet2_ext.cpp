@@ -44,3 +44,8 @@ extern "C" const char* LOGOS_Wallet_exportSignedKeyImages(void* wallet_ptr, bool
         return nullptr;
     }
 }
+
+extern "C" void LOGOS_Wallet_setAllowMismatchedDaemonVersion(void* wallet_ptr, bool allow) {
+    if (!wallet_ptr) return;
+    reinterpret_cast<Monero::Wallet*>(wallet_ptr)->setAllowMismatchedDaemonVersion(allow);
+}
