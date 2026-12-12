@@ -45,6 +45,9 @@ rather than trusting this paragraph, and holds our own patches to a named allowl
   encrypted (a file or UR for a wallet with the same view key). It wraps
   `Monero::Wallet::exportSignedKeyImages`, which `patches/monero/0004` adds to the wallet
   API over wallet2's own `export_key_images`.
+* `LOGOS_Wallet_setAllowMismatchedDaemonVersion(wallet, allow)`: wallet2's
+  `--allow-mismatched-daemon-version`, so a wallet refreshes from a regtest chain (whose forks
+  all come at height 1). `patches/monero/0005` adds `Monero::Wallet::setAllowMismatchedDaemonVersion`.
 
 `ci/check-native.sh` and `ci/check-windows.sh` count them apart from the `MONERO_*` ones.
 
