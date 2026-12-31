@@ -1,5 +1,10 @@
 # logos-monero-nix
 
+> This is a fork of [logos-co/logos-monero-nix](https://github.com/logos-co/logos-monero-nix),
+> used by [zXMR](https://github.com/marclawclaw/zxmr). It adds two functions to the wallet
+> library. [Why we use forks](https://github.com/marclawclaw/zxmr#why-we-use-forks) says what we
+> added and when we can drop it.
+
 One source-built Monero tree, two C-ABI shared libraries.
 
 ```
